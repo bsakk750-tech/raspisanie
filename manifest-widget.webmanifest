@@ -1,0 +1,10 @@
+{
+  "name": "Урок сейчас",
+  "short_name": "Урок",
+  "lang": "ru",
+  "start_url": "./widget.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf0f7",
+  "theme_color": "#2748d8"
+}

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Урок сейчас</title>
+<meta name="theme-color" content="#edf0f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1324" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Урок">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest-widget.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html { -webkit-text-size-adjust: 100%; color-scheme: light; height: 100%; }
+  :root {
+    --bg: #edf0f7;
+    --surface: #ffffff;
+    --ink: #131b33;
+    --muted: #5b6483;
+    --line: #dde2ee;
+    --accent: #2748d8;
+    --font-display: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    --font-body: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1324; --surface: #171e36; --ink: #e8ebf7;
+      --muted: #9aa3c4; --line: #28314f; --accent: #7c97ff;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1324; --surface: #171e36; --ink: #e8ebf7;
+    --muted: #9aa3c4; --line: #28314f; --accent: #7c97ff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+    display: grid;
+    place-items: center;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .w {
+    width: 100%;
+    max-width: 420px;
+    padding: 28px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    text-align: center;
+  }
+  .kicker {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .name {
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .time {
+    margin: 20px 0 0;
+    font-family: var(--font-display);
+    font-size: clamp(52px, 20vw, 96px);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .time:empty, .cap:empty { display: none; }
+  .cap { margin: 10px 0 0; font-size: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="w" aria-live="polite">
+  <p class="kicker" id="k"></p>
+  <h1 class="name" id="n"></h1>
+  <p class="time" id="t"></p>
+  <p class="cap" id="c"></p>
+</main>
+
+<script src="schedule.js"></script>
+<script>
+(function () {
+  var k = document.getElementById("k");
+  var n = document.getElementById("n");
+  var t = document.getElementById("t");
+  var c = document.getElementById("c");
+
+  function put(el, text) { if (el.textContent !== text) el.textContent = text; }
+
+  function render() {
+    var st = window.getLessonState();
+    if (st.type === "lesson") {
+      put(k, st.index + 1 + " урок");
+      put(n, st.lesson[0]);
+      put(t, window.formatLeft(st.left));
+      put(c, "до конца урока");
+    } else if (st.type === "break") {
+      put(k, "Перемена");
+      put(n, "Дальше: " + st.next[0]);
+      put(t, window.formatLeft(st.left));
+      put(c, "до " + (st.index + 1) + " урока");
+    } else if (st.type === "before") {
+      put(k, "Уроки не начались");
+      put(n, "1 урок: " + st.next[0]);
+      put(t, window.formatLeft(st.left));
+      put(c, "до начала");
+    } else if (st.type === "after") {
+      put(k, "Уроки закончились");
+      put(n, "На сегодня всё");
+      put(t, ""); put(c, "");
+    } else {
+      put(k, "Выходной");
+      put(n, "Сегодня нет уроков");
+      put(t, ""); put(c, "");
+    }
+  }
+
+  render();
+  setInterval(render, 1000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

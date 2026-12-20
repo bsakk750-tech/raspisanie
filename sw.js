@@ -1,8 +1,11 @@
-const CACHE = "raspisanie-v2";
+const CACHE = "raspisanie-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./manifest-widget.webmanifest",
+  "./widget.html",
+  "./schedule.js"
 ];
 
 self.addEventListener("install", (event) => {

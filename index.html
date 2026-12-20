@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>Расписание уроков</title>
 <meta name="theme-color" content="#edf0f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1324" media="(prefers-color-scheme: dark)">
@@ -55,7 +55,7 @@
     color-scheme: dark;
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; touch-action: manipulation; }
   body {
     background: var(--bg);
     color: var(--ink);
@@ -119,6 +119,46 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+
+  .now {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 12px;
+    padding: 14px 16px;
+    background: var(--accent-tint);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .now[hidden] { display: none; }
+  .now-main { min-width: 0; }
+  .now-kicker {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .now-title {
+    margin: 2px 0 0;
+    font-size: 18px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .now-side { text-align: right; flex: none; }
+  .now-side[hidden] { display: none; }
+  .now-time {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .now-cap { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
 
   .pager {
     display: flex;
@@ -235,6 +275,16 @@
     <h1>Расписание уроков</h1>
     <div class="tabs" role="tablist" id="tabs" aria-label="Дни недели"></div>
   </div>
+  <div class="now" id="now" aria-live="polite" hidden>
+    <div class="now-main">
+      <p class="now-kicker" id="nowKicker"></p>
+      <p class="now-title" id="nowTitle"></p>
+    </div>
+    <div class="now-side" id="nowSide">
+      <p class="now-time" id="nowTime"></p>
+      <p class="now-cap" id="nowCap"></p>
+    </div>
+  </div>
   <div class="pager" id="pager" tabindex="0" aria-label="Расписание по дням, листайте влево и вправо"></div>
   <div class="steps">
     <button class="step prev" id="prev" type="button"></button>
@@ -242,55 +292,10 @@
   </div>
 </div>
 
+<script src="schedule.js"></script>
 <script>
 (function () {
-  var DAYS = [
-    { short: "Пн", full: "Понедельник", lessons: [
-      ["Разговор о важном", "8:00", "8:30"],
-      ["Алгебра", "8:35", "9:10"],
-      ["Русский язык", "9:15", "9:50"],
-      ["Физика", "9:55", "10:30"],
-      ["Химия", "10:35", "11:10"],
-      ["Рус. литература", "11:15", "11:45"],
-      ["Геометрия", "11:50", "12:20"]
-    ]},
-    { short: "Вт", full: "Вторник", lessons: [
-      ["География", "8:00", "8:40"],
-      ["ОБЗР", "8:45", "9:25"],
-      ["Информатика", "9:30", "10:10"],
-      ["Алгебра", "10:15", "10:55"],
-      ["Вер/стат", "11:00", "11:35"],
-      ["Биология", "11:40", "12:15"],
-      ["Труд", "12:20", "12:55"]
-    ]},
-    { short: "Ср", full: "Среда", lessons: [
-      ["Рус. литература", "8:00", "8:40"],
-      ["Русский язык", "8:45", "9:25"],
-      ["Алгебра", "9:30", "10:10"],
-      ["Геометрия", "10:15", "10:55"],
-      ["Чеченский язык", "11:00", "11:35"],
-      ["Чеченская литература", "11:40", "12:15"],
-      ["История", "12:20", "12:55"]
-    ]},
-    { short: "Чт", full: "Четверг", lessons: [
-      ["Физика", "8:00", "8:35"],
-      ["География", "8:40", "9:15"],
-      ["Обществознание", "9:20", "9:55"],
-      ["Химия", "10:00", "10:35"],
-      ["Биология", "10:40", "11:15"],
-      ["Английский язык", "11:20", "11:55"],
-      ["Россия — мои горизонты", "12:00", "12:35"]
-    ]},
-    { short: "Пт", full: "Пятница", lessons: [
-      ["Русский язык", "8:00", "8:40"],
-      ["Рус. литература", "8:45", "9:25"],
-      ["Физкультура", "9:30", "10:10"],
-      ["Физика", "10:15", "10:55"],
-      ["Чеченский язык", "11:00", "11:35"],
-      ["История", "11:40", "12:15"],
-      ["Английский язык", "12:20", "12:55"]
-    ]}
-  ];
+  var DAYS = window.SCHEDULE;
 
   var tabsEl = document.getElementById("tabs");
   var pager = document.getElementById("pager");
@@ -471,11 +476,54 @@
     });
   }
 
+  var nowEl = document.getElementById("now");
+  var nowKicker = document.getElementById("nowKicker");
+  var nowTitle = document.getElementById("nowTitle");
+  var nowSide = document.getElementById("nowSide");
+  var nowTime = document.getElementById("nowTime");
+  var nowCap = document.getElementById("nowCap");
+
+  function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+
+  function renderNow() {
+    var st = window.getLessonState();
+    if (st.type === "off") { nowEl.hidden = true; return; }
+    nowEl.hidden = false;
+    if (st.type === "lesson") {
+      setText(nowKicker, "Идёт " + (st.index + 1) + " урок");
+      setText(nowTitle, st.lesson[0]);
+      setText(nowTime, window.formatLeft(st.left));
+      setText(nowCap, "до конца урока");
+      nowSide.hidden = false;
+    } else if (st.type === "break") {
+      setText(nowKicker, "Перемена");
+      setText(nowTitle, "Дальше: " + st.next[0]);
+      setText(nowTime, window.formatLeft(st.left));
+      setText(nowCap, "до " + (st.index + 1) + " урока");
+      nowSide.hidden = false;
+    } else if (st.type === "before") {
+      setText(nowKicker, "Уроки ещё не начались");
+      setText(nowTitle, "1 урок: " + st.next[0]);
+      setText(nowTime, window.formatLeft(st.left));
+      setText(nowCap, "до начала");
+      nowSide.hidden = false;
+    } else {
+      setText(nowKicker, "Уроки закончились");
+      setText(nowTitle, "На сегодня всё");
+      nowSide.hidden = true;
+    }
+  }
+
   var startIdx = todayIdx >= 0 ? todayIdx : 0;
   setActive(startIdx);
   go(startIdx, false);
   markNow();
+  renderNow();
   setInterval(markNow, 30000);
+  setInterval(renderNow, 1000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { markNow(); renderNow(); }
+  });
 })();
 </script>
 
