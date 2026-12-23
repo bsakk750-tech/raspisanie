@@ -1,4 +1,4 @@
-const CACHE = "raspisanie-v4";
+const CACHE = "raspisanie-v5";
 const ASSETS = [
   "./",
   "./index.html",
